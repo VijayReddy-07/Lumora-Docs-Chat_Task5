@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Lumora Docs Chat</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #0E1116;
+      --panel: #0A0D12;
+      --card: #12171E;
+      --user: #1B222B;
+      --composer: #161B22;
+      --border: #2A323C;
+      --divider: #232A33;
+      --text: #E6EDF3;
+      --muted: #8B98A5;
+      --passage: #B4BFCA;
+      --mint: #3DDC97;
+      --mint-dark: #1D3B30;
+      --mark-bg: #3B3A14;
+      --mark-text: #FFE56B;
+      --error-bg: #2c171a;
+      --error-border: #633137;
+      --error-text: #ffb8bd;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; height: 100%; margin: 0; }
+
+    body {
+      overflow: hidden;
+      background: var(--page);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, textarea { font: inherit; }
+    button { color: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--mint);
+      outline-offset: 3px;
+    }
+
+    .layout {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+      background: var(--page);
+    }
+
+    .chat-column {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--page);
+    }
+
+    .brand {
+      height: 58px;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .brand-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+
+    .new-chat {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: transparent;
+      color: var(--mint);
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .new-chat:hover { border-color: var(--mint); background: var(--mint-dark); }
+    .new-chat-icon { font-size: 15px; line-height: 1; }
+
+    .brand-icon {
+      width: 11px;
+      height: 11px;
+      flex: 0 0 auto;
+      transform: rotate(45deg);
+      border-radius: 2px;
+      background: var(--mint);
+    }
+
+    .conversation {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-color: var(--divider) transparent;
+      scrollbar-width: thin;
+    }
+
+    .conversation-inner {
+      width: min(100%, 760px);
+      min-height: 100%;
+      margin: 0 auto;
+      padding: 30px clamp(18px, 4vw, 42px) 28px;
+    }
+
+    .empty-state { padding: clamp(42px, 12vh, 130px) 0 24px; }
+
+    .empty-state h1 {
+      margin: 0 0 10px;
+      font-size: clamp(23px, 3vw, 30px);
+      line-height: 1.3;
+      font-weight: 620;
+      letter-spacing: -0.02em;
+    }
+
+    .empty-state p { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+
+    .examples { display: grid; gap: 2px; }
+
+    .example {
+      display: block;
+      width: 100%;
+      padding: 12px 0;
+      border: 0;
+      border-bottom: 1px solid var(--divider);
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .example:hover { color: var(--text); }
+
+    .message {
+      display: flex;
+      margin: 0 0 23px;
+      animation: appear 180ms ease-out both;
+    }
+
+    .message.user { justify-content: flex-end; }
+    .message.assistant { justify-content: flex-start; }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .user-bubble {
+      max-width: min(82%, 580px);
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--user);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .assistant-content {
+      width: 100%;
+      color: var(--text);
+      font-size: 15.5px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    .answer-copy { white-space: pre-wrap; }
+
+    .citation {
+      display: inline;
+      margin: 0 2px;
+      padding: 1px 6px;
+      border: 0;
+      border-radius: 4px;
+      background: var(--mint-dark);
+      color: var(--mint);
+      font-size: 12px;
+      line-height: 1.5;
+      vertical-align: 1px;
+      cursor: pointer;
+    }
+
+    .citation:hover, .citation:focus-visible {
+      background: var(--mint);
+      color: #07130e;
+    }
+
+    .answer-meta {
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 25px;
+      padding: 0 2px;
+    }
+
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: pulse 1.1s infinite ease-in-out;
+    }
+
+    .typing span:nth-child(2) { animation-delay: 140ms; }
+    .typing span:nth-child(3) { animation-delay: 280ms; }
+
+    @keyframes pulse {
+      0%, 70%, 100% { opacity: 0.28; transform: translateY(0); }
+      35% { opacity: 1; transform: translateY(-3px); }
+    }
+
+    .error-message {
+      max-width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--error-border);
+      border-radius: 10px;
+      background: var(--error-bg);
+      color: var(--error-text);
+      font-size: 14px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .retry {
+      display: block;
+      margin-top: 9px;
+      padding: 3px 0;
+      border: 0;
+      background: transparent;
+      color: var(--mint);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .mobile-passages { display: none; }
+
+    .composer-area {
+      flex: 0 0 auto;
+      padding: 12px clamp(14px, 3vw, 28px) 15px;
+      background: var(--page);
+    }
+
+    .composer {
+      width: min(100%, 760px);
+      min-height: 48px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 7px 10px 7px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--composer);
+    }
+
+    .composer:focus-within {
+      border-color: var(--mint);
+      box-shadow: 0 0 0 1px var(--mint);
+    }
+
+    .composer textarea {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-height: 132px;
+      min-height: 30px;
+      resize: none;
+      overflow-y: auto;
+      padding: 5px 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .composer textarea::placeholder { color: var(--muted); }
+    .composer textarea:focus-visible { outline: none; }
+
+    .send {
+      flex: 0 0 auto;
+      padding: 5px 2px 6px 8px;
+      border: 0;
+      background: transparent;
+      color: var(--mint);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .send:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .powered {
+      width: min(100%, 760px);
+      margin: 8px auto 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: 10.5px;
+    }
+
+    .divider { background: var(--divider); }
+
+    .passages-column {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+    }
+
+    .passages-heading {
+      height: 58px;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 25px;
+      border-bottom: 1px solid var(--divider);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.035em;
+    }
+
+    .passages-count {
+      border: 1px solid var(--divider);
+      border-radius: 999px;
+      padding: 4px 8px;
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .passages-content {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 19px clamp(16px, 2.5vw, 28px) 28px;
+      scrollbar-color: var(--divider) transparent;
+      scrollbar-width: thin;
+    }
+
+    .passages-placeholder {
+      display: grid;
+      min-height: 100%;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .passages-placeholder[hidden] { display: none; }
+
+    .placeholder-content { max-width: 290px; padding: 24px; }
+
+    .placeholder-icon {
+      width: 38px;
+      height: 38px;
+      margin: 0 auto 13px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--divider);
+      border-radius: 10px;
+      color: var(--mint);
+      font-size: 18px;
+    }
+
+    .placeholder-title {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .placeholder-description {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .passages-list { display: grid; gap: 12px; }
+
+    .passages-column.searching .passages-list {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .passages-column.searching .passages-placeholder {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      min-height: 0;
+      background: rgb(10 13 18 / 45%);
+    }
+
+    .source-card {
+      scroll-margin: 18px;
+      padding: 13px;
+      border: 1px solid var(--divider);
+      border-radius: 10px;
+      background: var(--card);
+      transition: border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+    }
+
+    .source-card.used { border-color: var(--mint); }
+    .source-card.unused { opacity: 0.8; }
+    .source-card.highlighted {
+      border-color: var(--mint);
+      box-shadow: 0 0 0 2px rgb(61 220 151 / 24%);
+      opacity: 1;
+    }
+
+    .source-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .source-title {
+      min-width: 0;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .source-rank {
+      flex: 0 0 auto;
+      min-width: 22px;
+      height: 22px;
+      display: inline-grid;
+      place-items: center;
+      margin-right: 6px;
+      border-radius: 6px;
+      background: var(--mint-dark);
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .source-heading-main { display: flex; align-items: flex-start; }
+
+    .source-heading-copy { min-width: 0; }
+    .source-file { display: block; font-weight: 700; }
+    .source-section { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; font-weight: 450; }
+
+    .source-meta {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .source-score {
+      color: var(--mint);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .source-status {
+      color: var(--mint);
+      font-size: 10px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .source-card.unused .source-status { color: var(--muted); }
+
+    .score-track {
+      height: 3px;
+      margin: 0 0 11px;
+      overflow: hidden;
+      border-radius: 3px;
+      background: var(--divider);
+    }
+
+    .score-fill { height: 100%; background: var(--mint); }
+
+    .source-text {
+      margin: 0;
+      color: var(--passage);
+      font-size: 13.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    mark {
+      border-radius: 2px;
+      background: var(--mark-bg);
+      color: var(--mark-text);
+    }
+
+    @media (max-width: 900px) {
+      html, body { height: auto; min-height: 100%; }
+      body { overflow: auto; }
+      .layout {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: block;
+      }
+      .chat-column { height: min(82vh, 900px); min-height: 520px; }
+      .conversation-inner { padding: 24px 20px; }
+      .empty-state { padding-top: clamp(36px, 8vh, 80px); }
+      .divider, .passages-column { display: none; }
+      .mobile-passages {
+        display: block;
+        margin-top: 14px;
+        border: 1px solid var(--divider);
+        border-radius: 10px;
+        background: var(--panel);
+      }
+      .mobile-passages summary {
+        padding: 10px 12px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mobile-passages .passages-list { padding: 0 10px 10px; }
+      .mobile-passages .source-card { background: var(--card); }
+    }
+
+    @media (max-width: 480px) {
+      .brand { height: 54px; padding: 0 16px; }
+      .new-chat { min-height: 30px; padding: 0 8px; }
+      .passages-heading { height: 54px; }
+      .chat-column { height: 84vh; height: min(84dvh, 900px); min-height: 500px; }
+      .conversation-inner { padding: 20px 15px; }
+      .assistant-content { font-size: 15px; }
+      .user-bubble { max-width: 88%; }
+      .composer-area { padding: 9px 12px 13px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <section class="chat-column" aria-label="Lumora documentation chat">
+      <header class="brand">
+        <div class="brand-name">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <span>Lumora Docs Chat</span>
+        </div>
+        <button class="new-chat" id="new-chat" type="button" aria-label="Start a new chat">
+          <span class="new-chat-icon" aria-hidden="true">＋</span>
+          <span>New chat</span>
+        </button>
+      </header>
+
+      <main class="conversation" id="conversation" aria-label="Conversation" aria-live="polite">
+        <div class="conversation-inner" id="conversation-content"></div>
+      </main>
+
+      <footer class="composer-area">
+        <form class="composer" id="composer" aria-label="Ask a question">
+          <textarea id="question" rows="1" maxlength="1000" autofocus
+            aria-label="Ask about the documents"
+            placeholder="Ask about the docs..."></textarea>
+          <button class="send" id="send" type="submit" disabled>Send</button>
+        </form>
+        <div class="powered">Powered by retrieval from your documents</div>
+      </footer>
+    </section>
+
+    <div class="divider" aria-hidden="true"></div>
+
+    <aside class="passages-column" id="desktop-passages" aria-label="Retrieved passages">
+      <header class="passages-heading">
+        <span>Retrieved passages</span>
+        <span class="passages-count" id="passages-count" hidden></span>
+      </header>
+      <div class="passages-content" id="desktop-passages-content">
+        <div class="passages-placeholder" id="desktop-placeholder">
+          <div class="placeholder-content">
+            <span class="placeholder-icon" aria-hidden="true">⌕</span>
+            <strong class="placeholder-title" id="placeholder-title">Your evidence will appear here</strong>
+            <p class="placeholder-description" id="placeholder-description">Ask a question to see the passages retrieved from your documents.</p>
+          </div>
+        </div>
+        <div class="passages-list" id="desktop-source-list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const conversation = document.getElementById('conversation');
+    const conversationContent = document.getElementById('conversation-content');
+    const composer = document.getElementById('composer');
+    const questionInput = document.getElementById('question');
+    const sendButton = document.getElementById('send');
+    const desktopPanel = document.getElementById('desktop-passages');
+    const desktopPlaceholder = document.getElementById('desktop-placeholder');
+    const desktopSourceList = document.getElementById('desktop-source-list');
+    const placeholderTitle = document.getElementById('placeholder-title');
+    const placeholderDescription = document.getElementById('placeholder-description');
+    const passagesCount = document.getElementById('passages-count');
+    const newChatButton = document.getElementById('new-chat');
+    const mobileLayout = window.matchMedia('(max-width: 900px)');
+
+    const examples = [
+      'How do I factory reset my Aurora lamp?',
+      'How long is the warranty?',
+      'What does Dawn mode do?',
+      'How do I reconnect the lamp to Wi-Fi?'
+    ];
+    const stopWords = new Set([
+      'a', 'about', 'after', 'all', 'also', 'am', 'an', 'and', 'any', 'are',
+      'as', 'at', 'be', 'because', 'been', 'before', 'being', 'between', 'both',
+      'but', 'by', 'can', 'could', 'did', 'do', 'does', 'during', 'each', 'for',
+      'from', 'had', 'has', 'have', 'he', 'her', 'here', 'hers', 'him', 'his',
+      'how', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'just', 'may', 'me',
+      'might', 'more', 'most', 'must', 'my', 'no', 'not', 'of', 'on', 'or',
+      'our', 'ours', 'out', 'over', 'same', 'she', 'should', 'so', 'some',
+      'such', 'than', 'that', 'the', 'their', 'theirs', 'them', 'then', 'there',
+      'these', 'they', 'this', 'those', 'through', 'to', 'too', 'under', 'until',
+      'up', 'very', 'was', 'we', 'were', 'what', 'when', 'where', 'which',
+      'while', 'who', 'whom', 'why', 'will', 'with', 'would', 'you', 'your'
+    ]);
+
+    let history = [];
+    let loading = false;
+    let lastFailedQuestion = '';
+    let requestId = 0;
+    let activeController = null;
+    let latestSources = [];
+
+    function makeElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function shouldAutoScroll() {
+      return conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight < 100;
+    }
+
+    function scrollChatIfNearBottom(wasNearBottom) {
+      if (wasNearBottom) conversation.scrollTop = conversation.scrollHeight;
+    }
+
+    function addRow(className, content) {
+      const wasNearBottom = shouldAutoScroll();
+      const row = makeElement('article', `message ${className}`);
+      row.appendChild(content);
+      conversationContent.appendChild(row);
+      requestAnimationFrame(() => scrollChatIfNearBottom(wasNearBottom));
+      return row;
+    }
+
+    function renderEmptyState() {
+      conversationContent.replaceChildren();
+      const state = makeElement('section', 'empty-state');
+      state.appendChild(makeElement('h1', '', 'Ask your Lumora docs.'));
+      state.appendChild(makeElement('p', '', 'Find setup steps, troubleshooting tips, and product details.'));
+      const list = makeElement('div', 'examples');
+      examples.forEach(example => {
+        const button = makeElement('button', 'example', example);
+        button.type = 'button';
+        button.addEventListener('click', () => submitQuestion(example));
+        list.appendChild(button);
+      });
+      state.appendChild(list);
+      conversationContent.appendChild(state);
+    }
+
+    function resetConversation() {
+      if (activeController) activeController.abort();
+      requestId++;
+      activeController = null;
+      loading = false;
+      history = [];
+      lastFailedQuestion = '';
+      latestSources = [];
+      conversationContent.replaceChildren();
+      renderEmptyState();
+      desktopSourceList.replaceChildren();
+      desktopPanel.classList.remove('searching');
+      desktopPlaceholder.hidden = false;
+      placeholderTitle.textContent = 'Your evidence will appear here';
+      placeholderDescription.textContent = 'Ask a question to see the passages retrieved from your documents.';
+      passagesCount.textContent = '';
+      passagesCount.hidden = true;
+      questionInput.disabled = false;
+      questionInput.value = '';
+      resizeInput();
+      updateSendButton();
+      conversation.scrollTop = 0;
+      questionInput.focus();
+    }
+
+    function addUserMessage(text) {
+      const bubble = makeElement('div', 'user-bubble', text);
+      bubble.setAttribute('dir', 'auto');
+      const row = makeElement('article', 'message user');
+      row.setAttribute('aria-label', 'You');
+      row.appendChild(bubble);
+      const wasNearBottom = shouldAutoScroll();
+      conversationContent.appendChild(row);
+      requestAnimationFrame(() => scrollChatIfNearBottom(wasNearBottom));
+    }
+
+    function renderAnswerText(container, answer, getMobileSources, answerContext) {
+      const citationPattern = /\[(\d+)\]/g;
+      let cursor = 0;
+      let match;
+      while ((match = citationPattern.exec(answer)) !== null) {
+        if (match.index > cursor) {
+          container.appendChild(document.createTextNode(answer.slice(cursor, match.index)));
+        }
+        const number = Number(match[1]);
+        const badge = makeElement('button', 'citation', `[${number}]`);
+        badge.type = 'button';
+        badge.setAttribute('aria-label', `Show passage ${number}`);
+        badge.addEventListener('click', () => focusSource(number, getMobileSources(), answerContext));
+        badge.addEventListener('mouseenter', () => focusSource(number, getMobileSources(), answerContext));
+        badge.addEventListener('focus', () => focusSource(number, getMobileSources(), answerContext));
+        container.appendChild(badge);
+        cursor = citationPattern.lastIndex;
+      }
+      if (cursor < answer.length) {
+        container.appendChild(document.createTextNode(answer.slice(cursor)));
+      }
+    }
+
+    function answerWords(answer) {
+      return new Set(
+        (answer.toLowerCase().match(/[a-z0-9]+/g) || [])
+          .filter(word => word.length > 1 && !stopWords.has(word))
+      );
+    }
+
+    function appendHighlightedPassage(container, passage, answer) {
+      const answerTerms = answerWords(answer.replace(/\[\d+\]/g, ''));
+      const sentences = passage.match(/[^.!?]+[.!?]+(?:["')\]]+)?|[^.!?]+$/g) || [passage];
+      sentences.forEach(sentence => {
+        const terms = (sentence.toLowerCase().match(/[a-z0-9]+/g) || [])
+          .filter(word => word.length > 1 && !stopWords.has(word));
+        const sentenceTerms = new Set(terms);
+        let overlap = 0;
+        sentenceTerms.forEach(term => {
+          if (answerTerms.has(term)) overlap++;
+        });
+        const denominator = Math.max(1, Math.min(sentenceTerms.size, answerTerms.size));
+        if (overlap >= 2 && overlap / denominator >= 0.18) {
+          const mark = makeElement('mark');
+          mark.textContent = sentence;
+          container.appendChild(mark);
+        } else {
+          container.appendChild(document.createTextNode(sentence));
+        }
+      });
+    }
+
+    function createSourceCard(source, answer, idPrefix, answerId) {
+      const used = source.used === true;
+      const score = Math.max(0, Math.min(1, Number(source.score) || 0));
+      const card = makeElement('article', `source-card ${used ? 'used' : 'unused'}`);
+      card.id = `${idPrefix}-source-${Number(source.n)}`;
+      card.dataset.source = String(source.n);
+      card.dataset.answerId = answerId;
+
+      const header = makeElement('div', 'source-header');
+      const title = makeElement('div', 'source-title source-heading-main');
+      title.appendChild(makeElement('span', 'source-rank', String(source.n)));
+      const titleCopy = makeElement('div', 'source-heading-copy');
+      titleCopy.appendChild(makeElement('span', 'source-file', String(source.source || 'Document')));
+      titleCopy.appendChild(makeElement('span', 'source-section', String(source.section || '')));
+      title.appendChild(titleCopy);
+
+      const meta = makeElement('div', 'source-meta');
+      meta.appendChild(makeElement('span', 'source-score', score.toFixed(2)));
+      meta.appendChild(makeElement(
+        'span',
+        'source-status',
+        used ? 'Used in answer' : 'Retrieved · not used'
+      ));
+      header.append(title, meta);
+      card.appendChild(header);
+
+      const track = makeElement('div', 'score-track');
+      const fill = makeElement('div', 'score-fill');
+      fill.style.width = `${score * 100}%`;
+      track.setAttribute('role', 'img');
+      track.setAttribute('aria-label', `Similarity score ${score.toFixed(2)}`);
+      track.appendChild(fill);
+      card.appendChild(track);
+
+      const passage = makeElement('p', 'source-text');
+      if (used) {
+        appendHighlightedPassage(passage, String(source.text || ''), answer);
+      } else {
+        passage.textContent = String(source.text || '');
+      }
+      card.appendChild(passage);
+      return card;
+    }
+
+    function setDesktopSearching(isSearching) {
+      desktopPanel.classList.toggle('searching', isSearching);
+      if (isSearching) {
+        placeholderTitle.textContent = 'Searching the docs...';
+        placeholderDescription.textContent = 'Looking for relevant passages in your documents.';
+        desktopPlaceholder.hidden = false;
+        passagesCount.textContent = 'Searching…';
+        passagesCount.hidden = false;
+      }
+    }
+
+    function updateDesktopPassages(sources, answer, answerId) {
+      latestSources = Array.isArray(sources) ? sources : [];
+      desktopSourceList.replaceChildren();
+      latestSources.forEach(source => {
+        desktopSourceList.appendChild(createSourceCard(source, answer, 'desktop', answerId));
+      });
+      desktopPlaceholder.hidden = latestSources.length > 0;
+      if (!latestSources.length) {
+        placeholderTitle.textContent = 'No passages found';
+        placeholderDescription.textContent = 'Try asking about another topic in the documentation.';
+        passagesCount.textContent = '0 passages';
+        passagesCount.hidden = false;
+      } else {
+        const usedCount = latestSources.filter(source => source.used === true).length;
+        passagesCount.textContent = `${latestSources.length} passages · ${usedCount} used`;
+        passagesCount.hidden = false;
+      }
+      setDesktopSearching(false);
+    }
+
+    function createMobilePassages(sources, answer, answerId) {
+      const details = makeElement('details', 'mobile-passages');
+      const usedCount = sources.filter(source => source.used === true).length;
+      const summary = makeElement(
+        'summary',
+        '',
+        `Retrieved passages · ${sources.length} total, ${usedCount} used`
+      );
+      details.appendChild(summary);
+      const list = makeElement('div', 'passages-list');
+      sources.forEach(source => {
+        list.appendChild(createSourceCard(source, answer, `mobile-${answerId}`, answerId));
+      });
+      details.appendChild(list);
+      return details;
+    }
+
+    function highlightCard(card) {
+      document.querySelectorAll('.source-card.highlighted').forEach(item => {
+        item.classList.remove('highlighted');
+      });
+      card.classList.add('highlighted');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.setTimeout(() => card.classList.remove('highlighted'), 1800);
+    }
+
+    function focusSource(number, mobileSources, answerContext) {
+      let target;
+      if (mobileLayout.matches) {
+        target = mobileSources && mobileSources.querySelector(`[data-source="${number}"]`);
+      } else {
+        target = desktopSourceList.querySelector(
+          `[data-source="${number}"][data-answer-id="${answerContext.answerId}"]`
+        );
+        if (!target && answerContext) {
+          updateDesktopPassages(
+            answerContext.sources,
+            answerContext.answer,
+            answerContext.answerId
+          );
+          target = desktopSourceList.querySelector(
+            `[data-source="${number}"][data-answer-id="${answerContext.answerId}"]`
+          );
+        }
+      }
+      if (!target) return;
+      if (mobileLayout.matches && mobileSources) mobileSources.open = true;
+      highlightCard(target);
+    }
+
+    function addAssistantMessage(data) {
+      const answer = String(data.answer || '');
+      const sources = Array.isArray(data.sources) ? data.sources : [];
+      const answerId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const content = makeElement('div', 'assistant-content');
+      const answerText = makeElement('div', 'answer-copy');
+      let mobilePassages = null;
+      const answerContext = { sources, answer, answerId };
+      renderAnswerText(answerText, answer, () => mobilePassages, answerContext);
+      content.appendChild(answerText);
+
+      const usedCount = sources.filter(source => source.used === true).length;
+      const confidence = String(data.confidence || 'none').toLowerCase();
+      content.appendChild(makeElement(
+        'div',
+        'answer-meta',
+        `Confidence: ${confidence} • ${usedCount} of ${sources.length} passages used`
+      ));
+
+      if (sources.length) {
+        mobilePassages = createMobilePassages(sources, answer, answerId);
+        content.appendChild(mobilePassages);
+      }
+      addRow('assistant', content);
+      updateDesktopPassages(sources, answer, answerId);
+    }
+
+    function addLoadingMessage() {
+      const content = makeElement('div', 'assistant-content');
+      const dots = makeElement('div', 'typing');
+      dots.setAttribute('role', 'status');
+      dots.setAttribute('aria-label', 'Searching the documents');
+      dots.append(makeElement('span'), makeElement('span'), makeElement('span'));
+      content.appendChild(dots);
+      return addRow('assistant loading-message', content);
+    }
+
+    function addErrorMessage(message, question, requestType) {
+      const content = makeElement('div', 'assistant-content');
+      const error = makeElement('div', 'error-message');
+      error.appendChild(makeElement('div', '', `No answer came back. ${message}`));
+      const retry = makeElement('button', 'retry', 'Try again');
+      retry.type = 'button';
+      retry.addEventListener('click', () => submitQuestion(question, true));
+      error.appendChild(retry);
+      content.appendChild(error);
+      const row = addRow('assistant', content);
+      row.dataset.errorType = requestType;
+    }
+
+    async function submitQuestion(text, isRetry = false) {
+      const message = String(text || '').trim();
+      if (!message || loading) return;
+      if (conversationContent.querySelector('.empty-state')) conversationContent.replaceChildren();
+
+      if (!isRetry) {
+        addUserMessage(message);
+        history.push({ role: 'user', content: message });
+      }
+      lastFailedQuestion = message;
+      loading = true;
+      questionInput.value = '';
+      resizeInput();
+      questionInput.disabled = true;
+      sendButton.disabled = true;
+      setDesktopSearching(true);
+      const loadingRow = addLoadingMessage();
+      const currentRequestId = ++requestId;
+
+      try {
+        let response;
+        const controller = new AbortController();
+        activeController = controller;
+        try {
+          response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message,
+              history: history.slice(0, -1)
+            }),
+            signal: controller.signal
+          });
+        } catch {
+          throw { type: 'network', message: 'Could not connect to the chat service. Check your connection and try again.' };
+        }
+
+        let data = {};
+        try {
+          data = await response.json();
+        } catch {
+          data = {};
+        }
+
+        if (!response.ok) {
+          throw {
+            type: 'http',
+            message: typeof data.detail === 'string'
+              ? data.detail
+              : `The service returned an error (${response.status}).`
+          };
+        }
+        if (currentRequestId !== requestId) return;
+
+        loadingRow.remove();
+        addAssistantMessage(data);
+        history.push({ role: 'assistant', content: String(data.answer || '') });
+        lastFailedQuestion = '';
+      } catch (error) {
+        if (currentRequestId !== requestId) return;
+        loadingRow.remove();
+        const type = error && error.type === 'http' ? 'http' : 'network';
+        const messageText = error && error.message
+          ? error.message
+          : 'A network error prevented the request from completing.';
+        addErrorMessage(messageText, lastFailedQuestion || message, type);
+        setDesktopSearching(false);
+        if (!latestSources.length) {
+          placeholderTitle.textContent = 'Passages unavailable';
+          placeholderDescription.textContent = 'Try the question again to search your documents.';
+          desktopPlaceholder.hidden = false;
+          passagesCount.hidden = true;
+        } else {
+          desktopPlaceholder.hidden = true;
+          const usedCount = latestSources.filter(source => source.used === true).length;
+          passagesCount.textContent = `${latestSources.length} passages · ${usedCount} used`;
+          passagesCount.hidden = false;
+        }
+      } finally {
+        if (currentRequestId === requestId) {
+          activeController = null;
+          loading = false;
+          questionInput.disabled = false;
+          updateSendButton();
+          questionInput.focus();
+        }
+      }
+    }
+
+    function resizeInput() {
+      questionInput.style.height = 'auto';
+      questionInput.style.height = `${Math.min(questionInput.scrollHeight, 132)}px`;
+    }
+
+    function updateSendButton() {
+      sendButton.disabled = loading || !questionInput.value.trim();
+    }
+
+    composer.addEventListener('submit', event => {
+      event.preventDefault();
+      submitQuestion(questionInput.value);
+    });
+
+    newChatButton.addEventListener('click', resetConversation);
+
+    questionInput.addEventListener('input', () => {
+      resizeInput();
+      updateSendButton();
+    });
+
+    questionInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        if (!sendButton.disabled) composer.requestSubmit();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      desktopPanel.setAttribute('aria-hidden', mobileLayout.matches ? 'true' : 'false');
+    });
+
+    desktopPanel.setAttribute('aria-hidden', mobileLayout.matches ? 'true' : 'false');
+    renderEmptyState();
+    questionInput.focus();
+  </script>
+</body>
+</html>
