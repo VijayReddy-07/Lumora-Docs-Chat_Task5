@@ -1,0 +1,9 @@
+{
+  "name": "lumora-docs-chat",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.60.0",
+    "@netlify/functions": "^4.0.0"
+  }
+}

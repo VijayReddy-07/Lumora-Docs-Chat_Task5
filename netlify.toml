@@ -1,0 +1,6 @@
+[build]
+  publish = "rag-app/static"
+  functions = "netlify/functions"
+
+[functions]
+  included_files = ["rag-app/docs/**"]
